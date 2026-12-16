@@ -13,8 +13,9 @@ from like import like  # noqa: E402
 from gift import gift  # noqa: E402
 from person import profile  # noqa: E402
 from socials import instagram, telegram, xlogo, youtube  # noqa: E402
+from live import live_badge, live_dot, live_red  # noqa: E402
 
-STICKERS = {"bolt": ("⚡", bolt), "bolt2": ("⚡", bolt2), "wave": ("👋", wave), "cool2": ("🆒", cool2), "like": ("👍", like), "gift": ("🎁", gift), "profile": ("👤", profile), "youtube": ("▶️", youtube), "telegram": ("✈️", telegram), "instagram": ("📷", instagram), "x": ("✖️", xlogo), **STICKERS}
+STICKERS = {"bolt": ("⚡", bolt), "bolt2": ("⚡", bolt2), "wave": ("👋", wave), "cool2": ("🆒", cool2), "like": ("👍", like), "gift": ("🎁", gift), "profile": ("👤", profile), "youtube": ("▶️", youtube), "telegram": ("✈️", telegram), "instagram": ("📷", instagram), "x": ("✖️", xlogo), "live_badge": ("🔴", live_badge), "live_dot": ("🔴", live_dot), "live_red": ("🔴", live_red), **STICKERS}
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "out")
 os.makedirs(OUT, exist_ok=True)
