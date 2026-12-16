@@ -9,7 +9,7 @@ NEON = "#9A5BF0"
 NEON_CORE = "#E9DEFF"
 
 HALF, BR = 205, 92                 # button half-size, corner radius
-SW, SH, SR, SY = 176, 104, 44, -6   # screen half-width/height, radius, centre y
+SW, SH, SR, SY = 186, 182, 74, -2   # screen half-width/height, radius, centre y (thin bezel)
 
 
 def button():
@@ -64,9 +64,41 @@ def neon_text():
     return [cur_g, text_g]
 
 
+def chart():
+    """Dim, semi-transparent candlestick chart filling the screen background."""
+    import random
+    rnd = random.Random(11)
+    xs = list(range(-156, 157, 24))
+    p, raw = 0.0, []
+    for _ in xs:
+        o = p
+        c = o + rnd.uniform(-1.0, 1.25)
+        raw.append((o, c, max(o, c) + rnd.uniform(0.2, 0.6), min(o, c) - rnd.uniform(0.2, 0.6)))
+        p = c
+    lo_all, hi_all = min(r[3] for r in raw), max(r[2] for r in raw)
+    Y = lambda v: SY + 140 - (v - lo_all) / (hi_all - lo_all) * 280
+    up, dn, wicks, ma = [], [], [], []
+    for x, (o, c, hi, lo) in zip(xs, raw):
+        top, bot = Y(max(o, c)), Y(min(o, c))
+        bot = max(bot, top + 5)
+        (up if c > o else dn).append(rounded_poly([(x - 7, top, 2), (x + 7, top, 2), (x + 7, bot, 2), (x - 7, bot, 2)]))
+        wicks.append(path([[x, Y(hi)], [x, Y(lo)]], closed=False))
+        ma.append([x, Y((o + c) / 2) + 14])
+    grid = [rounded_poly([(-172, SY - 135 + n * 54, 0), (172, SY - 135 + n * 54, 0),
+                          (172, SY - 134 + n * 54, 0), (-172, SY - 134 + n * 54, 0)]) for n in range(6)]
+    return group([
+        group(up + [fill("#34B27A")], nm="up"),
+        group(dn + [fill("#C84B63")], nm="down"),
+        group(wicks + [stroke("#9AA0BC", 3)], nm="wicks"),
+        group([path(ma, closed=False), stroke("#9A5BF0", 4)], nm="ma"),
+        group(grid + [fill("#8A8FA8")], nm="grid", o=45),
+    ], nm="chart", o=34)
+
+
 def screen_groups():
     return [
         group([screen(), lin_fill([(0, "#FFFFFF"), (1, "#FFFFFF")], (0, 0), (1, 0), o=0)], nm="pad"),
+        chart(),
         group([screen(), glow((0, SY), 190, NEON, 22)], nm="neon_bleed"),
         group([screen(), lin_stroke([(0, "#0B0C10"), (1, "#C9CFE6")], (0, SY - SH), (0, SY + SH), 8)], nm="inset_rim"),
         group([screen(), lin_fill([(0, "#2B2E3A"), (1, "#121318")], (0, SY - SH), (0, SY + SH))], nm="screen"),
