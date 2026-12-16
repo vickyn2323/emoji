@@ -109,3 +109,19 @@ def live_red():
              [((120, 180), 110, WHITE, 40), ((96, 170), 40, WHITE, 55), ((420, 340), 150, RED["shade"], 55)],
              w=4, dark=RED["dark"], off=(3, 6), layers=18, depth=0.3, nm="pill"),
         "live_red")
+
+
+# ---------- wide badges split into two emoji (left + right) that read as one when sent side by side ----------
+def _half(fn, side, scale=225):
+    a = fn()
+    ks = a["layers"][0]["ks"]
+    ks["p"] = {"a": 0, "k": [512 if side == "l" else 0, 256, 0]}
+    ks["s"] = {"a": 0, "k": [scale, scale, 100]}
+    a["nm"] = f"{a['nm']}_{side}"
+    return a
+
+
+def live_badge_l(): return _half(live_badge, "l")
+def live_badge_r(): return _half(live_badge, "r")
+def live_red_l(): return _half(live_red, "l", 222)
+def live_red_r(): return _half(live_red, "r", 222)
