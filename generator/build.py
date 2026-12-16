@@ -7,8 +7,9 @@ from lottie import dump  # noqa: E402
 from stickers import STICKERS  # noqa: E402
 from bolt import bolt  # noqa: E402
 from wave import wave  # noqa: E402
+from bolt2 import bolt2  # noqa: E402
 
-STICKERS = {"bolt": ("⚡", bolt), "wave": ("👋", wave), **STICKERS}
+STICKERS = {"bolt": ("⚡", bolt), "bolt2": ("⚡", bolt2), "wave": ("👋", wave), **STICKERS}
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "out")
 os.makedirs(OUT, exist_ok=True)
