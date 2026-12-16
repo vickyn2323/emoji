@@ -1,6 +1,5 @@
-"""👤 Profile — the user's reference: lavender chrome person (sphere head + dome body) and four glossy
-graphite list bars on its right. The person is static; the bars on the side are animated: one after
-another they shrink and spring back (the profile "updating"), then a white glint runs over each bar.
+"""👤 Profile — the user's reference: lavender chrome person (sphere head + dome body) and no list bars (removed
+at the user's request). The figure is static; a soft white reflection glides over the chrome.
 Coordinates follow the reference photo (1536x1024); the layer scales them to 512."""
 from bolt2 import FADE, glow, lin_fill, lin_stroke
 from gift import part
@@ -90,6 +89,18 @@ def bar(n, yc):
     return group(items, nm=f"bar{n}", a=(X0, yc), p=(X0, yc), s=kf(*k))
 
 
+def sweep(sh, t0, dur, a, b, radius, peak):
+    """Soft white reflection gliding over the chrome (clipped by the shape)."""
+    pos = kf((0, list(a), "hold"), (t0, list(a), SOFT), (t0 + dur, list(b), "hold"), (OP, list(a)))
+    end = kf((0, [a[0] + radius, a[1]], "hold"), (t0, [a[0] + radius, a[1]], SOFT),
+             (t0 + dur, [b[0] + radius, b[1]], "hold"), (OP, [a[0] + radius, a[1]]))
+    op = kf((0, 0, "hold"), (t0, 0, SOFT), (t0 + dur * 0.45, peak, SOFT), (t0 + dur, 0, "hold"), (OP, 0))
+    g = {"ty": "gf", "o": op, "r": 1, "t": 2, "s": pos, "e": end, "h": P(0), "a": P(0),
+         "g": {"p": 2, "k": P([0, 1, 1, 1, 1, 1, 1, 1] + FADE)}}
+    return group([sh(), g], nm="sweep")
+
+
 def profile():
-    shapes = [bar(n, y) for n, y in enumerate(BARS)] + person()
-    return animation([layer(shapes, nm="Profile", p=(256, 262), a=(742, 542), s=(60, 60))], "profile")
+    shapes = [sweep(circle(612, 428, 134), 20, 70, (440, 300), (780, 560), 90, 75),
+              sweep(dome(), 44, 80, (360, 600), (860, 800), 110, 65)] + person()
+    return animation([layer(shapes, nm="Profile", p=(256, 258), a=(605, 543), s=(84, 84))], "profile")
