@@ -8,7 +8,9 @@ const LOTTIE = require.resolve('lottie-web/build/player/lottie.min.js', { paths:
 const BGS = { dark: '#0E1621', light: '#DCE3EA' };   // Telegram dark / light chat backgrounds
 (async () => {
   fs.mkdirSync(PREV, { recursive: true });
-  const names = process.argv.slice(2).length ? process.argv.slice(2)
+  const MP4 = process.argv.includes('--mp4');
+  const args = process.argv.slice(2).filter(a => a !== '--mp4');
+  const names = args.length ? args
     : fs.readdirSync(OUT).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
@@ -18,7 +20,7 @@ const BGS = { dark: '#0E1621', light: '#DCE3EA' };   // Telegram dark / light ch
     const data = JSON.parse(fs.readFileSync(path.join(OUT, name + '.json'), 'utf8'));
     for (const [bgName, bg] of Object.entries(BGS)) {
       const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'frames-'));
-      const frames = await page.evaluate(async ({ data, bg }) => {
+      const frames = await page.evaluate(async ({ data, bg, step }) => {
         const host = document.getElementById('c'); host.innerHTML = '';
         const anim = lottie.loadAnimation({ container: host, renderer: 'canvas', loop: false, autoplay: false,
           animationData: data, rendererSettings: { clearCanvas: true } });
@@ -26,14 +28,20 @@ const BGS = { dark: '#0E1621', light: '#DCE3EA' };   // Telegram dark / light ch
         const src = host.querySelector('canvas');
         const out = document.createElement('canvas'); out.width = 512; out.height = 512;
         const ctx = out.getContext('2d'); const res = [];
-        for (let f = 0; f < data.op; f += 2) {
+        for (let f = 0; f < data.op; f += step) {
           anim.goToAndStop(f, true);
           ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 512); ctx.drawImage(src, 0, 0, 512, 512);
           res.push(out.toDataURL('image/png').split(',')[1]);
         }
         anim.destroy(); return res;
-      }, { data, bg });
+      }, { data, bg, step: MP4 ? 1 : 2 });
       frames.forEach((b, i) => fs.writeFileSync(path.join(dir, `f${String(i).padStart(4, '0')}.png`), Buffer.from(b, 'base64')));
+      if (MP4) {
+        const mp4 = path.join(PREV, `${name}-${bgName}.mp4`);
+        execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-stream_loop', '3', '-framerate', '60', '-i', path.join(dir, 'f%04d.png'),
+          '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', mp4]);
+        fs.rmSync(dir, { recursive: true }); console.log('wrote', mp4); continue;
+      }
       const gif = path.join(PREV, `${name}-${bgName}.gif`);
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(dir, 'f%04d.png'),
         '-vf', 'scale=256:256:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse', gif]);
