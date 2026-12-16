@@ -98,36 +98,46 @@ def bolt_groups():
     return hi + upper + lower + spots + [base, rim] + depth
 
 
-CHARGE = "#A487FF"  # brand neon, softened
-SPINE = [(40, -165), (62, -40), (0, 80), (-30, 172)]   # top arm -> corner -> tip
+def shine(sweeps, radius=120):
+    """White specular sweep across the metal (clipped by the silhouette)."""
+    start, end = (-150, -230), (150, 220)
+    pos, op = [(0, list(start), "hold")], [(0, 0, "hold")]
+    for t0, dur, peak in sweeps:
+        pos += [(t0, list(start), EASE_REF), (t0 + dur, list(end), "hold")]
+        op += [(t0, 0, EASE_REF), (t0 + dur * 0.35, peak, EASE_REF), (t0 + dur, 0, "hold")]
+    pos.append((OP, list(start))); op.append((OP, 0))
+    ek = kf(*[(k[0], [k[1][0] + radius, k[1][1]]) + k[2:] for k in pos])
+    g = {"ty": "gf", "o": kf(*op), "r": 1, "t": 2, "s": kf(*pos), "e": ek, "h": P(0), "a": P(0),
+         "g": {"p": 2, "k": P([0, 1, 1, 1, 1, 1, 1, 1] + FADE)}}
+    return group([sil(), g], nm="shine")
 
 
-def charge(starts, dur=28, radius=78):
-    """A bright discharge highlight running down the bolt (clipped by the silhouette)."""
-    seg = dur / (len(SPINE) - 1)
-    pos, op = [(0, list(SPINE[0]), "hold")], [(0, 0, "hold")]
-    for t0 in starts:
-        for n, pt in enumerate(SPINE):
-            pos.append((t0 + n * seg, list(pt), (0.45, 0, 0.55, 1)))
-        pos.append((t0 + dur + 10, list(SPINE[-1]), "hold"))
-        pos.append((t0 + dur + 11, list(SPINE[0]), "hold"))
-        op += [(t0, 0, EASE_REF), (t0 + 6, 70, EASE_REF), (t0 + dur - 2, 70, EASE_REF), (t0 + dur + 10, 0, "hold")]
-    pos.append((OP, list(SPINE[0]))); op.append((OP, 0))
-    dd = lambda ks: sorted({round(k[0], 2): k for k in ks}.values())
-    pk = kf(*dd(pos))
-    ek = kf(*[(k[0], [k[1][0] + radius, k[1][1]]) + k[2:] for k in dd(pos)])
-    g = {"ty": "gf", "o": kf(*dd(op)), "r": 1, "t": 2, "s": pk, "e": ek, "h": P(0), "a": P(0),
-         "g": {"p": 2, "k": P([0] + _rgb(CHARGE) + [1] + _rgb(CHARGE) + FADE)}}
-    return group([sil(), g], nm="charge")
+def _jitter(t0, t1, amp, step=3, base=0.0):
+    out, n = [], 0
+    for t in range(t0, t1, step):
+        a = amp * (1 - (t - t0) / (t1 - t0))
+        out.append((t, base + (a if n % 2 == 0 else -a), (0.3, 0, 0.7, 1)))
+        n += 1
+    return out
+
+
+SNAP = (0.55, 0, 0.9, 0.6)    # accelerate into the slam
+OUTQ = (0.1, 0.6, 0.3, 1)     # fast settle
 
 
 def bolt2():
-    hits = (12, 70)
-    keys = [(0, [100, 100], EASE_REF)]
-    for t0 in hits:
-        hit = t0 + 28
-        keys += [(hit - 4, [100, 100], EASE_REF), (hit + 4, [104, 95], EASE_REF),
-                 (hit + 14, [98.5, 101.5], EASE_REF), (hit + 26, [100, 100], EASE_REF)]
-    keys.append((OP, [100, 100]))
-    body = layer([charge(hits)] + bolt_groups(), nm="Bolt", p=(262, 422), a=(0, 172), s=kf(*keys))
+    X, Y = 256, 442
+    pos = kf((0, [X, Y]), (10, [X, Y], EASE_REF), (20, [X, Y - 40], SNAP), (26, [X, Y + 4], OUTQ),
+             (32, [X, Y]),
+             *[(t, [X + v, Y], (0.3, 0, 0.7, 1)) for t, v, _ in _jitter(32, 56, 7)],
+             (56, [X, Y]), (100, [X, Y], EASE_REF), (110, [X, Y - 30], SNAP), (115, [X, Y + 3], OUTQ),
+             (120, [X, Y]), *[(t, [X + v, Y], (0.3, 0, 0.7, 1)) for t, v, _ in _jitter(120, 138, 4)],
+             (138, [X, Y]), (OP, [X, Y]))
+    scl = kf((0, [88, 88]), (10, [88, 88], EASE_REF), (20, [81.8, 96.8], SNAP), (26, [102.1, 73.9], OUTQ),
+             (33, [83.6, 93.3]), (41, [90.6, 85.4]), (50, [88, 88]), (100, [88, 88], EASE_REF),
+             (110, [84.5, 92.4], SNAP), (115, [95.9, 80.1], OUTQ), (122, [86.2, 90.6]), (132, [88, 88]), (OP, [88, 88]))
+    rot = kf((0, 0), (10, 0, EASE_REF), (20, -9, SNAP), (26, 4, OUTQ), *_jitter(30, 56, 5),
+             (56, 0), (100, 0, EASE_REF), (110, -5, SNAP), (115, 2, OUTQ), *_jitter(118, 138, 3), (138, 0), (OP, 0))
+    body = layer([shine([(24, 30, 95), (114, 26, 70)])] + bolt_groups(), nm="Bolt",
+                 p=pos, a=(0, 206), s=scl, r=rot)
     return animation([body], "bolt")
