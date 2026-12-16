@@ -1,12 +1,12 @@
 """🆒 COOL — porcelain button (reference illustration style) with a dark terminal screen,
 neon 'COOL' and a blinking cursor. Gentle motion, nothing but the cursor blinks."""
 from bolt2 import BASE, DEPTH, EASE_REF, RIM, glow, lin_fill, lin_stroke
-from lottie import OP, animation, fill, group, kf, layer, path, rounded_poly, stroke
+from lottie import OP, animation, ellipse, fill, group, kf, layer, path, rounded_poly, stroke
 from text import glyph_paths
 
 SOFT = (0.42, 0, 0.58, 1)
 NEON = "#9A5BF0"
-NEON_CORE = "#E9DEFF"
+NEON_CORE = "#EFE6FF"
 
 HALF, BR = 205, 92                 # button half-size, corner radius
 SW, SH, SR, SY = 186, 182, 74, -2   # screen half-width/height, radius, centre y (thin bezel)
@@ -44,9 +44,9 @@ def neon_text():
     breathe = kf((0, 55, SOFT), (90, 75, SOFT), (OP, 55))
     text_g = group([
         group(letters + [fill(NEON_CORE)], nm="core"),
-        group(_text_paths("COOL", size, x0, SY)[0] + [stroke("#B48CFF", 5)], nm="tube"),
-        group(_text_paths("COOL", size, x0, SY)[0] + [stroke(NEON, 14, o=45)], nm="glow", o=breathe),
-        group(_text_paths("COOL", size, x0, SY)[0] + [stroke(NEON, 28, o=16)], nm="halo", o=breathe),
+        group(_text_paths("COOL", size, x0, SY)[0] + [stroke("#B48CFF", 8)], nm="tube"),
+        group(_text_paths("COOL", size, x0, SY)[0] + [stroke("#0B0C12", 13)], nm="cut"),
+        group(_text_paths("COOL", size, x0, SY)[0] + [stroke(NEON, 26, o=50)], nm="glow", o=breathe),
     ], nm="COOL")
 
     # cursor: classic terminal blink, 3 blinks per loop, with short soft fades
@@ -58,48 +58,64 @@ def neon_text():
         group([rounded_poly([(x0 + w + gap, SY - cap / 2, 4), (x0 + total, SY - cap / 2, 4),
                              (x0 + total, SY + cap / 2, 4), (x0 + w + gap, SY + cap / 2, 4)]),
                fill(NEON_CORE)], nm="core"),
-        group([cursor, stroke("#B48CFF", 5)], nm="tube"),
-        group([rounded_poly([(x0 + w + gap, SY - cap / 2, 4), (x0 + total, SY - cap / 2, 4), (x0 + total, SY + cap / 2, 4), (x0 + w + gap, SY + cap / 2, 4)]), stroke(NEON, 20, o=30)], nm="glow"),
+        group([cursor, stroke("#B48CFF", 8)], nm="tube"),
+        group([rounded_poly([(x0 + w + gap, SY - cap / 2, 4), (x0 + total, SY - cap / 2, 4), (x0 + total, SY + cap / 2, 4), (x0 + w + gap, SY + cap / 2, 4)]), stroke(NEON, 26, o=45)], nm="glow"),
     ], nm="cursor", o=kf(*ok))
     return [cur_g, text_g]
 
 
 def chart():
-    """Dim, semi-transparent candlestick chart filling the screen background."""
+    """Dim, semi-transparent order book (стакан) on the screen background, Secret Terminal style:
+    volume bars (lavender, pink densities), red/green spread rows, price ticks, tape prints on the left."""
     import random
-    rnd = random.Random(11)
-    xs = list(range(-156, 157, 24))
-    p, raw = 0.0, []
-    for _ in xs:
-        o = p
-        c = o + rnd.uniform(-1.0, 1.25)
-        raw.append((o, c, max(o, c) + rnd.uniform(0.2, 0.6), min(o, c) - rnd.uniform(0.2, 0.6)))
-        p = c
-    lo_all, hi_all = min(r[3] for r in raw), max(r[2] for r in raw)
-    Y = lambda v: SY + 140 - (v - lo_all) / (hi_all - lo_all) * 280
-    up, dn, wicks, ma = [], [], [], []
-    for x, (o, c, hi, lo) in zip(xs, raw):
-        top, bot = Y(max(o, c)), Y(min(o, c))
-        bot = max(bot, top + 5)
-        (up if c > o else dn).append(rounded_poly([(x - 7, top, 2), (x + 7, top, 2), (x + 7, bot, 2), (x - 7, bot, 2)]))
-        wicks.append(path([[x, Y(hi)], [x, Y(lo)]], closed=False))
-        ma.append([x, Y((o + c) / 2) + 14])
-    grid = [rounded_poly([(-172, SY - 135 + n * 54, 0), (172, SY - 135 + n * 54, 0),
-                          (172, SY - 134 + n * 54, 0), (-172, SY - 134 + n * 54, 0)]) for n in range(6)]
+    rnd = random.Random(5)
+    row, gap = 15, 3
+    col_l, col_r, price_l = -36, 176, 118
+    top = SY - 176
+    n_rows = int(352 // (row + gap))
+    mid = n_rows // 2
+    bars, dens, prices, bg_ask, bg_bid, anim = [], [], [], [], [], []
+    for i in range(n_rows):
+        y0 = top + i * (row + gap)
+        rect_ = lambda x0, x1, y=y0: rounded_poly([(x0, y, 1.5), (x1, y, 1.5), (x1, y + row, 1.5), (x0, y + row, 1.5)])
+        (bg_ask if i < mid - 1 else bg_bid).append(rect_(col_l, col_r))
+        prices.append(rect_(price_l, price_l + rnd.randint(34, 50)))
+        if i in (mid - 1, mid):
+            continue
+        big = rnd.random() < 0.12
+        w = rnd.randint(70, 150) if big else rnd.randint(14, 60)
+        (dens if big else bars).append(rect_(col_l, col_l + w))
+    spread_ask = rounded_poly([(col_l, top + (mid - 1) * (row + gap), 1.5), (col_r, top + (mid - 1) * (row + gap), 1.5),
+                               (col_r, top + (mid - 1) * (row + gap) + row, 1.5), (col_l, top + (mid - 1) * (row + gap) + row, 1.5)])
+    yb = top + mid * (row + gap)
+    spread_bid = rounded_poly([(col_l, yb, 1.5), (col_r, yb, 1.5), (col_r, yb + row, 1.5), (col_l, yb + row, 1.5)])
+    # tape prints to the left of the book
+    ymid = yb - gap / 2
+    pts = [(-178, ymid + 30), (-160, ymid + 42), (-140, ymid + 18), (-118, ymid - 8), (-96, ymid - 20),
+           (-80, ymid + 6), (-62, ymid - 4), (-46, ymid - 2)]
+    tape = path([list(p) for p in pts], closed=False)
+    prints = []
+    for (x, y), r, col in [(pts[0], 13, "#FA6D79"), (pts[2], 10, "#20CE86"), (pts[4], 16, "#FA6D79"),
+                           (pts[6], 12, "#20CE86"), (pts[7], 9, "#20CE86")]:
+        prints.append(group([ellipse(r * 2, r * 2, p=(x, y)), fill(col)]))
     return group([
-        group(up + [fill("#34B27A")], nm="up"),
-        group(dn + [fill("#C84B63")], nm="down"),
-        group(wicks + [stroke("#9AA0BC", 3)], nm="wicks"),
-        group([path(ma, closed=False), stroke("#9A5BF0", 4)], nm="ma"),
-        group(grid + [fill("#8A8FA8")], nm="grid", o=45),
-    ], nm="chart", o=34)
+        group(prints, nm="prints"),
+        group([tape, stroke("#8A93B8", 2.5)], nm="tape"),
+        group(prices + [fill("#BED7FE")], nm="prices", o=45),
+        group(dens + [fill("#FFA4FF")], nm="densities"),
+        group(bars + [fill("#A4ACFF")], nm="volumes"),
+        group([spread_ask, fill("#FA6D79")], nm="ask"),
+        group([spread_bid, fill("#20CE86")], nm="bid"),
+        group(bg_ask + [fill("#6789AE")], nm="ask_bg", o=55),
+        group(bg_bid + [fill("#354F6C")], nm="bid_bg", o=75),
+    ], nm="orderbook", o=30)
 
 
 def screen_groups():
     return [
         group([screen(), lin_fill([(0, "#FFFFFF"), (1, "#FFFFFF")], (0, 0), (1, 0), o=0)], nm="pad"),
         chart(),
-        group([screen(), glow((0, SY), 190, NEON, 22)], nm="neon_bleed"),
+        group([screen(), glow((0, SY), 170, NEON, 14)], nm="neon_bleed"),
         group([screen(), lin_stroke([(0, "#0B0C10"), (1, "#C9CFE6")], (0, SY - SH), (0, SY + SH), 8)], nm="inset_rim"),
         group([screen(), lin_fill([(0, "#2B2E3A"), (1, "#121318")], (0, SY - SH), (0, SY + SH))], nm="screen"),
     ]
