@@ -20,6 +20,8 @@ DARK = [(0, "#2F2A6E"), (0.33, "#1C1748"), (0.67, "#120F33"), (1, "#2B2563")]
 SILV = dict(base=[(0, "#BEC8E2"), (0.2, "#EDF2FF"), (0.4, "#D9DFF3"), (0.6, "#B0B8D3"), (0.8, "#818BAA"), (1, "#555F7D")],
             rim=[(0, "#FFFFFF"), (0.33, "#E3EBFF"), (0.67, "#949CB9"), (1, "#505975")], vol="#FFFFFF", shade="#4A5474")
 SILV_R = dict(SILV, base=[(0, "#AEB7D2"), (0.3, "#C9D0E8"), (0.6, "#98A0BE"), (1, "#5C6584")], vol="#F2F5FF")
+UNDER = dict(base=[(0, "#8C94B2"), (0.5, "#636B8C"), (1, "#3E4562")],
+             rim=[(0, "#C5CCE4"), (0.5, "#7C84A2"), (1, "#3A4058")], vol="#A9B0CC", shade="#2A3048")
 SILV_DARK = [(0, "#707892"), (0.33, "#3E4458"), (0.67, "#252938"), (1, "#51596E")]
 WHITE, BLUE = "#FFFFFF", "#7FB0FF"
 
@@ -101,25 +103,32 @@ def lid_parts():
     t2 = [lerp(F, R, TU[0]), lerp(F, R, TU[1]), lerp(L, B, TU[1]), lerp(L, B, TU[0])]
     sl, sr = band(L, F, Lb, Fb, TL), band(F, R, Fb, Rb, TU)
 
-    # bow: two plump loops and a knot
-    loop_l = shape([(206, 72, 8), (180, 28, 24), (130, 8, 30), (98, 30, 24), (102, 100, 28), (150, 122, 24),
-                    (204, 104, 10)])
-    loop_r = shape([(254, 70, 8), (290, 18, 24), (340, 6, 30), (364, 36, 24), (354, 120, 28), (300, 140, 24),
-                    (256, 104, 10)])
-    knot = shape([(200, 50, 20), (256, 46, 20), (260, 116, 20), (204, 120, 20)])
+    # bow (Apple shape): two flared wings pinched at the knot, the dark inside of each loop showing
+    # under the wing, and a rounded knot on top
+    wing_l = shape([(204, 50, 6), (150, 8, 22), (110, 8, 18), (98, 66, 26), (104, 120, 22), (150, 116, 30),
+                    (200, 102, 8)])
+    wing_r = shape([(256, 52, 6), (300, 8, 22), (346, 6, 20), (362, 64, 26), (354, 124, 22), (300, 112, 30),
+                    (256, 100, 8)])
+    under_l = shape([(104, 112, 6), (150, 112, 20), (202, 98, 6), (204, 112, 6), (150, 132, 18), (108, 130, 8)])
+    under_r = shape([(254, 96, 6), (300, 108, 20), (352, 116, 8), (350, 136, 8), (296, 134, 18), (252, 112, 6)])
+    knot = shape([(198, 48, 28), (262, 46, 28), (266, 118, 30), (200, 120, 30)])
     bow = (
-        part(knot, SILV, (200, 46), (260, 120), [((216, 62), 22, WHITE, 90), ((250, 114), 30, SILV["shade"], 55)],
-             w=2.5, dark=SILV_DARK, layers=16, depth=0.45, nm="knot") +
-        part(loop_r, SILV, (256, 6), (364, 140),
-             [((334, 30), 32, WHITE, 70), ((290, 80), 42, SILV["shade"], 55), ((340, 128), 40, SILV["shade"], 45)],
-             w=3, dark=SILV_DARK, layers=22, depth=0.3, nm="loop_r") +
-        part(loop_l, SILV, (98, 8), (206, 122),
-             [((124, 30), 34, WHITE, 85), ((176, 74), 42, SILV["shade"], 50), ((140, 118), 36, SILV["shade"], 40)],
-             w=3, dark=SILV_DARK, layers=22, depth=0.3, nm="loop_l")
+        part(knot, SILV, (198, 46), (266, 120), [((216, 62), 26, WHITE, 90), ((258, 114), 32, SILV["shade"], 55)],
+             w=2.5, dark=SILV_DARK, layers=16, depth=0.4, nm="knot") +
+        part(wing_r, SILV, (256, 7), (356, 122),
+             [((326, 26), 40, WHITE, 70), ((262, 76), 46, SILV["shade"], 60), ((340, 112), 34, SILV["shade"], 40)],
+             w=3, dark=SILV_DARK, layers=14, depth=0.18, nm="wing_r") +
+        part(wing_l, SILV, (103, 4), (204, 118),
+             [((132, 26), 44, WHITE, 85), ((200, 76), 44, SILV["shade"], 55), ((118, 108), 30, SILV["shade"], 35)],
+             w=3, dark=SILV_DARK, layers=14, depth=0.18, nm="wing_l") +
+        part(under_r, UNDER, (252, 96), (352, 136), [((270, 104), 40, "#2A3048", 50)], w=2,
+             dark=SILV_DARK, layers=6, depth=0.2, nm="under_r") +
+        part(under_l, UNDER, (104, 98), (204, 132), [((196, 106), 40, "#2A3048", 50)], w=2,
+             dark=SILV_DARK, layers=6, depth=0.2, nm="under_l")
     )
     wob = kf((0, 0, "hold"), (48, 0, SOFT), (58, 6, SOFT), (70, -4.5, SOFT), (82, 2.5, SOFT), (94, -1, SOFT),
              (106, 0, SOFT), (OP, 0))
-    bow_g = group(bow, nm="bow", a=(230, 118), p=(230, 124), s=(116, 116), r=wob)
+    bow_g = group(bow, nm="bow", a=(230, 116), p=(230, 120), s=(110, 110), r=wob)
 
     return (
         [bow_g] +
