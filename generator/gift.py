@@ -59,75 +59,80 @@ def part(sh, pal, g0, g1, glows=(), w=3.5, dark=None, off=(2, 3), nm="part", lay
     return out
 
 
-# ---------- geometry (drawn on a 480 grid, like the Apple reference) ----------
-L, F, R = (8, 93), (140, 168), (470, 105)
-B = (262, 12)                                         # back corner of the top face (perspective)
-H = 122                                               # lid height
-Lb, Fb, Rb = (L[0] + 2, L[1] + H), (F[0] + 2, F[1] + H), (R[0] - 2, R[1] + H)
+# ---------- geometry (measured on the Apple reference, 480 grid) ----------
+L, F, R, B = (5, 95), (212, 197), (472, 108), (282, 10)   # lid top face: left, front, right, back
+H = 93                                                      # lid height (~half of the body)
+Lb, Fb, Rb = (L[0] + 3, L[1] + H), (F[0] + 2, F[1] + H), (R[0] - 2, R[1] + H)
 Bb = (B[0], B[1] + H)
-BL, BF, BR = (32, 214), (152, 286), (446, 222)         # body top corners (tucked under the lid)
-BLb, BFb, BRb = (35, 362), (155, 442), (441, 362)
-TL, TU = (0.42, 0.78), (0.40, 0.62)                    # ribbon bands on the left / right faces
+BL, BF, BR = (22, 192), (215, 290), (466, 202)             # body top corners (tucked under the lid)
+BLb, BFb, BRb = (35, 352), (220, 468), (462, 360)
+TL, TU = (0.35, 0.63), (0.40, 0.67)                         # ribbon bands on the left / right faces
 
 
 def band(p0, p1, p3, p2, t):
     return [lerp(p0, p1, t[0]), lerp(p0, p1, t[1]), lerp(p3, p2, t[1]), lerp(p3, p2, t[0])]
 
 
+def bbox(pts):
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+    return (min(xs), min(ys)), (max(xs), max(ys))
+
+
+def face(pts, pal, glows, r=12, **kw):
+    g0, g1 = bbox(pts)
+    return part(shape(pts, r), pal, g0, g1, glows, **kw)
+
+
 def body_parts():
-    left, right = shape([BL, BF, BFb, BLb], 12), shape([BF, BR, BRb, BFb], 12)
-    rl, rr = shape(band(BL, BF, BLb, BFb, TL), 4), shape(band(BF, BR, BFb, BRb, TU), 4)
+    rl, rr = band(BL, BF, BLb, BFb, TL), band(BF, BR, BFb, BRb, TU)
     return (
-        part(rl, SILV, (60, 230), (140, 440), [((95, 270), 40, WHITE, 60), ((120, 300), 70, SILV["shade"], 50)],
-             w=2.5, layers=14, nm="rib_bl") +
-        part(rr, SILV_R, (270, 250), (350, 440), [((300, 300), 60, SILV["shade"], 60)], w=2.5, layers=14,
-             nm="rib_br") +
-        part(right, RIGHT, (160, 240), (440, 440),
-             [((300, 290), 150, RIGHT["shade"], 70), ((420, 360), 90, BLUE, 25)], dark=DARK, nm="body_r") +
-        part(left, LEFT, (40, 220), (150, 440),
-             [((90, 260), 110, LEFT["shade"], 60), ((70, 380), 70, BLUE, 40)], dark=DARK, nm="body_l")
+        face(rl, SILV, [((80, 230), 40, WHITE, 55), ((110, 230), 70, SILV["shade"], 55)], r=4, w=2.5, layers=14,
+             nm="rib_bl") +
+        face(rr, SILV_R, [((340, 270), 70, SILV["shade"], 60)], r=4, w=2.5, layers=14, nm="rib_br") +
+        face([BF, BR, BRb, BFb], RIGHT, [((330, 260), 160, RIGHT["shade"], 70), ((440, 360), 90, BLUE, 25)],
+             dark=DARK, nm="body_r") +
+        face([BL, BF, BFb, BLb], LEFT, [((120, 240), 120, LEFT["shade"], 65), ((60, 360), 80, BLUE, 40)],
+             dark=DARK, nm="body_l")
     )
 
 
 def lid_parts():
-    top, left, right = shape([L, F, R, B], 14), shape([L, F, Fb, Lb], 12), shape([F, R, Rb, Fb], 12)
-    t1 = shape([lerp(L, F, TL[0]), lerp(L, F, TL[1]), lerp(B, R, TL[1]), lerp(B, R, TL[0])], 3)
-    t2 = shape([lerp(F, R, TU[0]), lerp(F, R, TU[1]), lerp(L, B, TU[1]), lerp(L, B, TU[0])], 3)
-    sl, sr = shape(band(L, F, Lb, Fb, TL), 4), shape(band(F, R, Fb, Rb, TU), 4)
+    t1 = [lerp(L, F, TL[0]), lerp(L, F, TL[1]), lerp(B, R, TL[1]), lerp(B, R, TL[0])]
+    t2 = [lerp(F, R, TU[0]), lerp(F, R, TU[1]), lerp(L, B, TU[1]), lerp(L, B, TU[0])]
+    sl, sr = band(L, F, Lb, Fb, TL), band(F, R, Fb, Rb, TU)
 
     # bow: two plump loops and a knot
-    loop_l = shape([(226, 74, 8), (192, 26, 26), (132, 4, 30), (92, 30, 26), (96, 92, 30), (150, 128, 26), (222, 112, 12)])
-    loop_r = shape([(262, 74, 8), (296, 24, 26), (356, 6, 30), (390, 34, 26), (384, 98, 30), (326, 128, 26), (266, 112, 12)])
-    knot = shape([(208, 58, 22), (272, 56, 22), (278, 114, 22), (212, 118, 22)])
+    loop_l = shape([(206, 72, 8), (180, 28, 24), (130, 8, 30), (98, 30, 24), (102, 100, 28), (150, 122, 24),
+                    (204, 104, 10)])
+    loop_r = shape([(254, 70, 8), (290, 18, 24), (340, 6, 30), (364, 36, 24), (354, 120, 28), (300, 140, 24),
+                    (256, 104, 10)])
+    knot = shape([(200, 50, 20), (256, 46, 20), (260, 116, 20), (204, 120, 20)])
     bow = (
-        part(knot, SILV, (205, 50), (285, 122), [((228, 66), 26, WHITE, 90), ((270, 118), 34, SILV["shade"], 55)],
+        part(knot, SILV, (200, 46), (260, 120), [((216, 62), 22, WHITE, 90), ((250, 114), 30, SILV["shade"], 55)],
              w=2.5, dark=SILV_DARK, layers=16, depth=0.45, nm="knot") +
-        part(loop_r, SILV, (270, 10), (375, 130),
-             [((350, 30), 34, WHITE, 70), ((302, 76), 44, SILV["shade"], 55),
-              ((370, 110), 40, SILV["shade"], 50)],
+        part(loop_r, SILV, (256, 6), (364, 140),
+             [((334, 30), 32, WHITE, 70), ((290, 80), 42, SILV["shade"], 55), ((340, 128), 40, SILV["shade"], 45)],
              w=3, dark=SILV_DARK, layers=22, depth=0.3, nm="loop_r") +
-        part(loop_l, SILV, (100, 5), (230, 130),
-             [((128, 30), 38, WHITE, 85), ((190, 74), 46, SILV["shade"], 50),
-              ((150, 120), 40, SILV["shade"], 45)],
+        part(loop_l, SILV, (98, 8), (206, 122),
+             [((124, 30), 34, WHITE, 85), ((176, 74), 42, SILV["shade"], 50), ((140, 118), 36, SILV["shade"], 40)],
              w=3, dark=SILV_DARK, layers=22, depth=0.3, nm="loop_l")
     )
     wob = kf((0, 0, "hold"), (48, 0, SOFT), (58, 6, SOFT), (70, -4.5, SOFT), (82, 2.5, SOFT), (94, -1, SOFT),
              (106, 0, SOFT), (OP, 0))
-    bow_g = group(bow, nm="bow", a=(244, 118), p=(244, 118), r=wob)
+    bow_g = group(bow, nm="bow", a=(230, 118), p=(230, 124), s=(116, 116), r=wob)
 
     return (
         [bow_g] +
-        part(t2, SILV, (210, 30), (330, 170), [((250, 150), 60, WHITE, 50)], w=2.5, layers=14, nm="rib_t2") +
-        part(t1, SILV, (100, 60), (330, 200), [((110, 130), 50, WHITE, 60)], w=2.5, layers=14, nm="rib_t1") +
-        part(sl, SILV, (60, 110), (140, 290), [((96, 140), 34, WHITE, 70)], w=2.5, layers=14, nm="rib_sl") +
-        part(sr, SILV_R, (260, 140), (350, 290), [((290, 160), 40, WHITE, 40)], w=2.5, layers=14, nm="rib_sr") +
-        part(top, TOP, (60, 30), (400, 170),
-             [((140, 120), 90, WHITE, 55), ((420, 110), 70, WHITE, 30), ((250, 160), 140, TOP["shade"], 25)],
-             layers=16, nm="lid_top") +
-        part(right, RIGHT, (160, 120), (460, 290),
-             [((190, 180), 80, "#9E96FF", 45), ((430, 280), 110, RIGHT["shade"], 55)], dark=DARK, nm="lid_r") +
-        part(left, LEFT, (20, 100), (150, 290),
-             [((40, 120), 70, WHITE, 45), ((120, 280), 70, LEFT["shade"], 45)], dark=DARK, nm="lid_l")
+        face(t2, SILV, [((250, 170), 60, WHITE, 45)], r=3, w=2.5, layers=14, nm="rib_t2") +
+        face(t1, SILV, [((80, 120), 50, WHITE, 60)], r=3, w=2.5, layers=14, nm="rib_t1") +
+        face(sl, SILV, [((80, 130), 34, WHITE, 70)], r=4, w=2.5, layers=14, nm="rib_sl") +
+        face(sr, SILV_R, [((320, 170), 40, WHITE, 35)], r=4, w=2.5, layers=14, nm="rib_sr") +
+        face([L, F, R, B], TOP, [((110, 100), 90, WHITE, 55), ((420, 110), 70, WHITE, 30),
+                                 ((260, 150), 140, TOP["shade"], 20)], r=14, layers=16, nm="lid_top") +
+        face([F, R, Rb, Fb], RIGHT, [((230, 210), 70, "#9E96FF", 45), ((450, 200), 90, RIGHT["shade"], 50)],
+             dark=DARK, nm="lid_r") +
+        face([L, F, Fb, Lb], LEFT, [((30, 110), 70, WHITE, 45), ((200, 270), 70, LEFT["shade"], 45)],
+             dark=DARK, nm="lid_l")
     )
 
 
@@ -162,7 +167,7 @@ def gift():
 
     shapes = [lid_g, inner_light()] + shine([[BL, BF, BFb, BLb], [BF, BR, BRb, BFb]]) + body_parts()
 
-    anchor, base, k = [240, 442], [256, 486], 98
+    anchor, base, k = [238, 468], [256, 496], 94
     pos = kf((0, base, "hold"), (4, base, SOFT), (14, base, SOFT), (30, [base[0], base[1] - 22], SOFT),
              (44, base, SOFT), (OP, base))
     scl = kf((0, [k, k], "hold"), (4, [k, k], SOFT), (14, [k * 1.05, k * 0.93], SOFT),
