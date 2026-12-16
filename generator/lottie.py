@@ -102,6 +102,15 @@ def gfill(stops, s, e, o=100):
             "g": {"p": len(stops), "k": P(g)}}
 
 
+def gstroke(stops, s, e, w, o=100, lc=2, lj=2):
+    """Gradient stroke. stops: [(offset, hex), ...]"""
+    g = []
+    for off, col in stops:
+        g += [off] + hexc(col)[:3]
+    return {"ty": "gs", "o": P(o), "w": P(w), "s": P(list(s)), "e": P(list(e)), "t": 1,
+            "g": {"p": len(stops), "k": P(g)}, "lc": lc, "lj": lj, "ml": 4}
+
+
 def trim(s=0, e=100, o=0):
     return {"ty": "tm", "s": P(s), "e": P(e), "o": P(o), "m": 1}
 

@@ -1,7 +1,6 @@
 """⚡ Lightning custom emoji in the Secret Terminal emoji style:
 flat logo gradients -> purple neon outline -> outline collapses and redraws -> fills back."""
-from lottie import BACK, EASE, IN, OP, OUT, animation, gfill, group, kf, layer, path, rounded_poly, stroke
-from stickers import streak
+from lottie import BACK, OP, OUT, animation, fill, gfill, group, gstroke, kf, layer, rounded_poly, stroke
 
 NEON = "#9A5BF0"   # sampled from the existing SecretTerminal emoji
 
@@ -27,25 +26,34 @@ def _piece(pts, grad, shift):
             "s": kf((0, 0), (62, 0), (84, 50, "hold"), (90, 0, "hold"), (OP, 0)),
             "e": kf((0, 100), (62, 100), (84, 50, "hold"), (90, 0), (114, 100), (OP, 100))}
 
-    solid = group([rounded_poly(local), stroke("#E4E7F7", 4, o=22), gfill(stops, gs, ge)], nm="fill", o=fill_o)
+    # --- 3D look: extruded side (stacked copies going down-right), bevel rim, glossy face
+    depth = 7
+    extrude = []
+    for i in range(depth, 0, -1):
+        off = kf((0, [i * 3, i * 3]), (52, [i * 3, i * 3]), (62, [0, 0], "hold"), (120, [0, 0]),
+                 (140, [i * 3, i * 3]), (OP, [i * 3, i * 3]))
+        k = (i - 1) / (depth - 1)  # 0 = next to the face, 1 = back
+        c0 = [int(0x6A + (0x2E - 0x6A) * k), int(0x6E + (0x30 - 0x6E) * k), int(0x84 + (0x3A - 0x84) * k)]
+        c1 = [max(0, v - 0x22) for v in c0]
+        extrude.append(group([rounded_poly(local),
+                              gfill([(0, "#%02X%02X%02X" % tuple(c0)), (1, "#%02X%02X%02X" % tuple(c1))],
+                                    (-150, -150), (150, 150))], nm=f"side{i}", p=off))
+    extrude.append(group([rounded_poly(local), stroke("#0E0F13", 3, o=60)], nm="edge",
+                         p=kf((0, [depth * 3, depth * 3]), (52, [depth * 3, depth * 3]), (62, [0, 0], "hold"),
+                              (120, [0, 0]), (140, [depth * 3, depth * 3]), (OP, [depth * 3, depth * 3]))))
+    bevel = gstroke([(0, "#FFFFFF"), (0.45, "#B9BDD6"), (1, "#202128")], (-150, -150), (150, 150), 9, o=85)
+    gloss = gfill([(0, "#FFFFFF"), (1, stops[0][1])], (gs[0], gs[1] - 60), (gs[0] + 120, gs[1] + 140), o=35)
+    face = group([rounded_poly(local), bevel, gloss], nm="gloss")
+    base = group([rounded_poly(local), gfill(stops, gs, ge)], nm="face")
+    solid = group([face, base] + extrude, nm="fill", o=fill_o)
     neon = group([rounded_poly(local), trim, stroke(NEON, 9), stroke(NEON, 24, o=28)], nm="neon", o=line_o)
     p = kf((0, [cx, cy]), (58, [cx, cy]), (76, [cx + shift[0], cy + shift[1]]),
            (110, [cx + shift[0], cy + shift[1]], BACK), (128, [cx, cy]), (OP, [cx, cy]))
     return group([neon, solid], nm="piece", p=p)
 
 
-def _sparks():
-    sparks = []
-    for n, (pts, t0) in enumerate([([(430, 120), (480, 96)], 92), ([(440, 170), (492, 176)], 100),
-                                   ([(85, 330), (32, 352)], 96), ([(98, 385), (46, 404)], 104),
-                                   ([(470, 60), (500, 30)], 140), ([(60, 430), (30, 460)], 144)]):
-        sparks.append(group([path([list(p) for p in pts], closed=False),
-                             streak([t0], draw=10, lag=8), stroke(NEON, 10)], nm=f"spark{n}"))
-    return sparks
-
-
 def bolt():
     pop = kf((0, [100, 100]), (130, [100, 100], OUT), (140, [107, 107]), (156, [100, 100]), (OP, [100, 100]))
     body = layer([_piece(UPPER, UPPER_GRAD, (12, -12)), _piece(LOWER, LOWER_GRAD, (-12, 12))],
                  nm="bolt", p=(233, 256), a=(256, 256), s=pop)
-    return animation([layer(_sparks(), nm="sparks", p=(0, 0)), body], "bolt")
+    return animation([body], "bolt")
