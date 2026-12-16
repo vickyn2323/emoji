@@ -121,23 +121,29 @@ def _jitter(t0, t1, amp, step=3, base=0.0):
     return out
 
 
-SNAP = (0.55, 0, 0.9, 0.6)    # accelerate into the slam
-OUTQ = (0.1, 0.6, 0.3, 1)     # fast settle
+SOFT = (0.42, 0, 0.58, 1)      # smooth in-out for every move
+
+
+def _wobble(t0, t1, amp, step=8):
+    """Gentle decaying sway instead of a hard shake."""
+    out, n = [], 0
+    for t in range(t0, t1, step):
+        a = amp * (1 - (t - t0) / (t1 - t0))
+        out.append((t, a if n % 2 == 0 else -a, SOFT))
+        n += 1
+    return out
 
 
 def bolt2():
     X, Y = 256, 442
-    pos = kf((0, [X, Y]), (10, [X, Y], EASE_REF), (20, [X, Y - 40], SNAP), (26, [X, Y + 4], OUTQ),
-             (32, [X, Y]),
-             *[(t, [X + v, Y], (0.3, 0, 0.7, 1)) for t, v, _ in _jitter(32, 56, 7)],
-             (56, [X, Y]), (100, [X, Y], EASE_REF), (110, [X, Y - 30], SNAP), (115, [X, Y + 3], OUTQ),
-             (120, [X, Y]), *[(t, [X + v, Y], (0.3, 0, 0.7, 1)) for t, v, _ in _jitter(120, 138, 4)],
-             (138, [X, Y]), (OP, [X, Y]))
-    scl = kf((0, [88, 88]), (10, [88, 88], EASE_REF), (20, [81.8, 96.8], SNAP), (26, [102.1, 73.9], OUTQ),
-             (33, [83.6, 93.3]), (41, [90.6, 85.4]), (50, [88, 88]), (100, [88, 88], EASE_REF),
-             (110, [84.5, 92.4], SNAP), (115, [95.9, 80.1], OUTQ), (122, [86.2, 90.6]), (132, [88, 88]), (OP, [88, 88]))
-    rot = kf((0, 0), (10, 0, EASE_REF), (20, -9, SNAP), (26, 4, OUTQ), *_jitter(30, 56, 5),
-             (56, 0), (100, 0, EASE_REF), (110, -5, SNAP), (115, 2, OUTQ), *_jitter(118, 138, 3), (138, 0), (OP, 0))
-    body = layer([shine([(24, 30, 95), (114, 26, 70)])] + bolt_groups(), nm="Bolt",
+    pos = kf((0, [X, Y], SOFT), (14, [X, Y], SOFT), (34, [X, Y - 26], SOFT), (46, [X, Y + 2], SOFT),
+             (56, [X, Y], SOFT), (104, [X, Y], SOFT), (120, [X, Y - 14], SOFT), (132, [X, Y + 1], SOFT),
+             (140, [X, Y]), (OP, [X, Y]))
+    scl = kf((0, [88, 88], SOFT), (14, [88, 88], SOFT), (34, [85.5, 92], SOFT), (46, [92, 84.5], SOFT),
+             (58, [87, 89], SOFT), (70, [88, 88], SOFT), (104, [88, 88], SOFT), (120, [86.5, 90], SOFT),
+             (132, [90, 86.5], SOFT), (144, [88, 88]), (OP, [88, 88]))
+    rot = kf((0, 0, SOFT), (14, 0, SOFT), (34, -5, SOFT), *_wobble(46, 86, 3), (86, 0, SOFT),
+             (104, 0, SOFT), (120, -3, SOFT), *_wobble(132, 156, 1.5), (156, 0), (OP, 0))
+    body = layer([shine([(38, 44, 85), (126, 38, 60)])] + bolt_groups(), nm="Bolt",
                  p=pos, a=(0, 206), s=scl, r=rot)
     return animation([body], "bolt")
