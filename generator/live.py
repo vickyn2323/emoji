@@ -59,13 +59,24 @@ def _anim(shapes, nm, s=92):
     return animation([layer(shapes, nm=nm, p=(256, 256), a=(256, 256), s=(s, s))], nm)
 
 
+def text_block(size, cx, cy, grad, deep, split):
+    """Whole LIVE centred at cx, or (split) LI / VE kept clear of the seam at x=256 so that neither half
+    cuts a letter (Telegram overlaps neighbouring emoji by a few pixels)."""
+    if not split:
+        return embossed_text("LIVE", size, cx, cy, grad, deep)
+    gap = 9
+    w_li, w_ve = glyph_paths("LI", size)[1], glyph_paths("VE", size)[1]
+    return (embossed_text("LI", size, 256 - gap - w_li / 2, cy, grad, deep, nm="li") +
+            embossed_text("VE", size, 256 + gap + w_ve / 2, cy, grad, deep, nm="ve"))
+
+
 # ---------- 1: dark glass badge (as on the covers) ----------
-def live_badge():
+def live_badge(split=False):
     btn = rrect(256, 256, 420, 210, 56)
     return _anim(
         [sweep(btn, t0=70, peak=45)] +
-        pulse_dot(390, 196, 17, RED) +
-        embossed_text("LIVE", 118, 240, 262, SILVER_TXT, "#05050A") +
+        pulse_dot(440, 192, 17, RED) +
+        text_block(118, 240, 262, SILVER_TXT, "#05050A", split) +
         part(btn, GLASS, (46, 151), (466, 361),
              [((110, 170), 120, "#B9B8FF", 30), ((90, 160), 50, WHITE, 45), ((420, 350), 160, "#000000", 55),
               ((400, 190), 80, "#FF3B4D", 18)],
@@ -96,7 +107,7 @@ def live_dot():
 
 
 # ---------- 3: red pill, white LIVE ----------
-def live_red():
+def live_red(split=False):
     btn = rrect(256, 256, 430, 196, 98)
     white = dict(base=[(0, "#FFFFFF"), (0.5, "#F4EEF0"), (0.8, "#E2D6DA"), (1, "#C9B8BE")],
                  rim=[(0, "#FFFFFF"), (1, "#C9B8BE")], vol="#FFFFFF", shade="#9A7F88",
@@ -104,7 +115,7 @@ def live_red():
     return _anim(
         [sweep(btn, t0=70, peak=45)] +
         pulse_dot(112, 256, 24, white) +
-        embossed_text("LIVE", 108, 296, 258, WHITE_TXT, "#5A000C") +
+        text_block(108, 296, 258, WHITE_TXT, "#5A000C", split) +
         part(btn, RED, (41, 158), (471, 354),
              [((120, 180), 110, WHITE, 40), ((96, 170), 40, WHITE, 55), ((420, 340), 150, RED["shade"], 55)],
              w=4, dark=RED["dark"], off=(3, 6), layers=18, depth=0.3, nm="pill"),
@@ -113,7 +124,7 @@ def live_red():
 
 # ---------- wide badges split into two emoji (left + right) that read as one when sent side by side ----------
 def _half(fn, side, scale=225):
-    a = fn()
+    a = fn(split=True)
     ks = a["layers"][0]["ks"]
     ks["p"] = {"a": 0, "k": [512 if side == "l" else 0, 256, 0]}
     ks["s"] = {"a": 0, "k": [scale, scale, 100]}
