@@ -1,5 +1,4 @@
-"""👍 Like that 'confirms an order': porcelain thumbs-up (reference illustration style)
-+ glossy green 'filled' badge whose check mark draws on. Soft motion."""
+"""👍 Thumbs up in the reference porcelain illustration style. Soft press motion."""
 import math
 
 from bolt2 import BASE, DEPTH, FADE, RIM, STRIP, _rgb, glow, lin_fill, lin_stroke
@@ -15,7 +14,7 @@ def _rot(pts, ang, c=(0, 0)):
 
 
 # ---- thumbs-up silhouette (union of parts, local coords)
-FIST = [(-118, -46, 46), (40, -46, 30), (40, 168, 40), (-118, 168, 56)]
+FIST = [(-118, -46, 60), (40, -46, 30), (40, 168, 60), (-118, 168, 92)]
 THUMB = _rot([(-42, -186, 42), (46, -186, 44), (50, 0, 20), (-46, 0, 20)], 14, (-58, -22))
 FINGERS = [(-6, -54, 150, 50), (-6, -2, 146, 50), (-6, 50, 136, 50), (-6, 102, 118, 48)]  # x0, y, length, h
 
@@ -37,31 +36,48 @@ def creases():
     return out
 
 
-def thumb_strips():
-    """Reference-style stacked translucent strips on the thumb (volume)."""
+def _quad_group(q, s, e):
+    return group([path([list(p) for p in q]), lin_fill(STRIP, s, e, o=14)], nm="strip")
+
+
+def finger_strips():
+    """Reference technique: stacked translucent quads give each folded finger a rounded volume."""
     out = []
-    a = math.radians(8)
+    for x0, y, length, h in FINGERS:
+        xl, xr = x0 + 14, x0 + length - h / 2
+        for k in range(9):
+            yb = y + 10 + k * (h - 14) / 8
+            out.append(_quad_group([(xl, y + 4), (xr, y + 4), (xr, yb), (xl, yb)], (xl, y + 4), (xl + 6, y + h)))
+    return out
+
+
+def thumb_strips():
+    out = []
+    a = math.radians(14)
+    tf = lambda x, y: (-58 + x * math.cos(a) - (y + 22) * math.sin(a), -22 + x * math.sin(a) + (y + 22) * math.cos(a))
     for k in range(10):
-        h = 40 + k * 14
-        q = [(-36, -184), (36, -184), (36, -184 + h), (-36, -184 + h)]
-        q = [[-62 + x * math.cos(a) - (y + 20) * math.sin(a) + 0, -20 + x * math.sin(a) + (y + 20) * math.cos(a)]
-             for x, y in q]
-        out.append(group([path(q), lin_fill(STRIP, q[0], q[1], o=14)], nm="strip"))
+        xr = -30 + k * 7.5
+        q = [tf(-36, -140), tf(xr, -140), tf(xr, -36), tf(-36, -36)]
+        out.append(_quad_group(q, tf(-40, -100), tf(44, -100)))
     return out
 
 
 def hand_groups():
     u = parts
     return (
-        [group(creases() + [stroke("#8C93B3", 5)], nm="creases")] +
+        [group(creases() + [stroke("#7F87A8", 5)], nm="creases")] +
+        finger_strips() + thumb_strips() +
         [
             group(u() + [glow((-58, -150), 46, "#FFFFFF", 85)], nm="hi_tip"),
             group(u() + [glow((-70, -90), 60, "#FFFFFF", 55)], nm="hi_thumb"),
             group(u() + [glow((-10, -110), 55, "#7C86A9", 30)], nm="thumb_shade"),
             group(u() + [glow((-110, 40), 70, "#FFFFFF", 65)], nm="hi_fist"),
             group(u() + [glow((60, -30), 60, "#FAFCFF", 60)], nm="hi_fingers"),
-            group(u() + [glow((70, 120), 110, "#747C9E", 26)], nm="shade"),
-            group(u() + [glow((-30, 0), 190, "#FFFFFF", 40)], nm="hi_wide"),
+            group(u() + [glow((70, 120), 110, "#747C9E", 30)], nm="shade"),
+            group(u() + [glow((-20, -40), 60, "#7C86A9", 40)], nm="shade_thumb_base"),
+            group(u() + [glow((-100, 150), 70, "#747C9E", 35)], nm="shade_fist"),
+            group(u() + [glow((120, 0), 80, "#7C86A9", 25)], nm="shade_tips"),
+            group(u() + [glow((-40, -20), 160, "#FFFFFF", 30)], nm="hi_wide"),
             group(u() + [lin_fill(BASE, (-150, -220), (140, 200))], nm="base"),
             group(u() + [lin_stroke(RIM, (-170, -200), (150, 80), 14)], nm="rim"),
         ] +
@@ -102,11 +118,8 @@ def like():
     T_PRESS = 52
     rot = kf((0, -10, SOFT), (18, -10, SOFT), (38, -17, SOFT), (T_PRESS, -7, SOFT), (64, -11, SOFT),
              (76, -10, SOFT), (OP, -10))
-    pos = kf((0, [236, 452], SOFT), (18, [236, 452], SOFT), (38, [236, 438], SOFT), (T_PRESS, [236, 456], SOFT),
-             (64, [236, 450], SOFT), (76, [236, 452]), (OP, [236, 452]))
-    scl = kf((0, [88, 88], SOFT), (38, [87, 89.5], SOFT), (T_PRESS, [90, 86], SOFT), (66, [88, 88]), (OP, [88, 88]))
+    pos = kf((0, [262, 448], SOFT), (18, [262, 448], SOFT), (38, [262, 432], SOFT), (T_PRESS, [262, 452], SOFT),
+             (64, [262, 446], SOFT), (76, [262, 448]), (OP, [262, 448]))
+    scl = kf((0, [100, 100], SOFT), (38, [99, 101.5], SOFT), (T_PRESS, [102, 98], SOFT), (66, [100, 100]), (OP, [100, 100]))
     hand = layer(hand_groups(), nm="Like", p=pos, a=(0, 168), r=rot, s=scl)
-    pop = kf((0, [100, 100], SOFT), (T_PRESS, [100, 100], SOFT), (T_PRESS + 9, [114, 114], SOFT),
-             (T_PRESS + 20, [97, 97], SOFT), (T_PRESS + 30, [100, 100]), (OP, [100, 100]))
-    badge = layer(badge_groups(T_PRESS + 4), nm="Filled", p=(392, 132), s=pop)
-    return animation([hand, badge], "like")
+    return animation([hand], "like")
