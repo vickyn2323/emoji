@@ -73,10 +73,10 @@ def strips(top_y, bottoms, left, right, inset=16, sh=None):
 
 def bolt_groups():
     # upper arm: between edge A->G (left) and B->C (right)
-    upper = strips(-182, range(-160, -40, 10), lambda y: _x_on(A, G, y), lambda y: _x_on(B, C, y))
+    upper = strips(-188, range(-150, -26, 9), lambda y: _x_on(A, G, y), lambda y: _x_on(B, C, y), inset=5)
     # lower wedge: between C->F / F->E (left) and D->E (right)
     lower_left = lambda y: _x_on(C, F, y) if y < F[1] else _x_on(F, E, y)
-    lower = strips(-34, range(0, 150, 12), lower_left, lambda y: _x_on(D, E, y), inset=14)
+    lower = strips(-40, range(10, 160, 13), lower_left, lambda y: _x_on(D, E, y), inset=6)
     hi = [
         group([sil(), glow((10, -170), 30, "#FFFFFF", 85)], nm="tip_hi"),
         group([sil(), glow((60, -36), 26, "#FFFFFF", 80)], nm="corner_hi"),
@@ -87,9 +87,9 @@ def bolt_groups():
         group([sil(), glow((10, 10), 48, "#7C86A9", 45)], nm="shade1"),
         group([sil(), glow((70, -20), 49, "#EBEEFF", 26)], nm="hi3"),
         group([sil(), glow((-30, -120), 60, "#FFFFFF", 78)], nm="hi4"),
-        group([sil(), glow((-10, 120), 81, "#F7FAFF", 55)], nm="hi5"),
+        group([sil(), glow((-15, 110), 90, "#F7FAFF", 65)], nm="hi5"),
         group([sil(), glow((30, 60), 94, "#747C9E", 22)], nm="shade2"),
-        group([sil(), glow((-20, -20), 129, "#FFFFFF", 40)], nm="hi6"),
+        group([sil(), glow((-20, -40), 150, "#FFFFFF", 55)], nm="hi6"),
     ]
     base = group([sil(), lin_fill(BASE, (-90, -200), (90, 120))], nm="base")
     rim = group([sil(), lin_stroke(RIM, (-120, -190), (115, 40), 14)], nm="rim")
@@ -98,29 +98,36 @@ def bolt_groups():
     return hi + upper + lower + spots + [base, rim] + depth
 
 
-def echo(arcs):
-    return [group([path(v, i, o, closed=False), lin_stroke(ECHO, (-41, -58), (50, 43), w)], nm="arc")
-            for v, i, o, w in arcs]
+CHARGE = "#A487FF"  # brand neon, softened
+SPINE = [(40, -165), (62, -40), (0, 80), (-30, 172)]   # top arm -> corner -> tip
 
 
-ARCS_TR = [([[35, 24], [-13, -25]], [[0, 0], [5, 26]], [[-26, -4], [0, 0]], 13),
-           ([[40, 52], [-40, -31]], [[0, 0], [5, 43]], [[-42, -6], [0, 0]], 16)]
-ARCS_BL = [([[-43, -30], [16, 31]], [[0, 0], [-7, -32]], [[32, 6], [0, 0]], 13),
-           ([[-49, -63], [48, 38]], [[0, 0], [-5, -53]], [[51, 6], [0, 0]], 16)]
-
-
-def _keys(vals, scale=1.0, offset=0.0):
-    t = [0, 12, 26, 44, 62, 80, 94, 102]
-    ks = [(tt, v * scale + offset, EASE_REF) for tt, v in zip(t, vals)]
-    ks[-1] = (102, vals[-1] * scale + offset, "hold")
-    return kf(*ks, (OP, vals[-1] * scale + offset))
+def charge(starts, dur=28, radius=78):
+    """A bright discharge highlight running down the bolt (clipped by the silhouette)."""
+    seg = dur / (len(SPINE) - 1)
+    pos, op = [(0, list(SPINE[0]), "hold")], [(0, 0, "hold")]
+    for t0 in starts:
+        for n, pt in enumerate(SPINE):
+            pos.append((t0 + n * seg, list(pt), (0.45, 0, 0.55, 1)))
+        pos.append((t0 + dur + 10, list(SPINE[-1]), "hold"))
+        pos.append((t0 + dur + 11, list(SPINE[0]), "hold"))
+        op += [(t0, 0, EASE_REF), (t0 + 6, 70, EASE_REF), (t0 + dur - 2, 70, EASE_REF), (t0 + dur + 10, 0, "hold")]
+    pos.append((OP, list(SPINE[0]))); op.append((OP, 0))
+    dd = lambda ks: sorted({round(k[0], 2): k for k in ks}.values())
+    pk = kf(*dd(pos))
+    ek = kf(*[(k[0], [k[1][0] + radius, k[1][1]]) + k[2:] for k in dd(pos)])
+    g = {"ty": "gf", "o": kf(*dd(op)), "r": 1, "t": 2, "s": pk, "e": ek, "h": P(0), "a": P(0),
+         "g": {"p": 2, "k": P([0] + _rgb(CHARGE) + [1] + _rgb(CHARGE) + FADE)}}
+    return group([sil(), g], nm="charge")
 
 
 def bolt2():
-    swing = [0, 0, -7, 5, -7, 5, -0.6, 0]
-    pulse = kf((0, [100, 100], EASE_REF), (12, [100, 100], EASE_REF), (26, [106, 106], EASE_REF),
-               (44, [100, 100], EASE_REF), (62, [106, 106], EASE_REF), (80, [100, 100], "hold"), (OP, [100, 100]))
-    body = layer(bolt_groups(), nm="Bolt", p=(262, 250), r=_keys(swing), s=pulse)
-    e1 = layer(echo(ARCS_BL), nm="Echo", p=(70, 424), r=_keys(swing, 0.6))
-    e2 = layer(echo(ARCS_TR), nm="Echo", p=(452, 100), r=_keys(swing, 0.6))
-    return animation([e1, e2, body], "bolt")
+    hits = (12, 70)
+    keys = [(0, [100, 100], EASE_REF)]
+    for t0 in hits:
+        hit = t0 + 28
+        keys += [(hit - 4, [100, 100], EASE_REF), (hit + 4, [104, 95], EASE_REF),
+                 (hit + 14, [98.5, 101.5], EASE_REF), (hit + 26, [100, 100], EASE_REF)]
+    keys.append((OP, [100, 100]))
+    body = layer([charge(hits)] + bolt_groups(), nm="Bolt", p=(262, 422), a=(0, 172), s=kf(*keys))
+    return animation([body], "bolt")

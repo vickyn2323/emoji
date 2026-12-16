@@ -22,15 +22,19 @@ const BGS = { dark: '#0E1621', light: '#DCE3EA' };   // Telegram dark / light ch
       const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'frames-'));
       const frames = await page.evaluate(async ({ data, bg, step }) => {
         const host = document.getElementById('c'); host.innerHTML = '';
-        const anim = lottie.loadAnimation({ container: host, renderer: 'canvas', loop: false, autoplay: false,
-          animationData: data, rendererSettings: { clearCanvas: true } });
+        const anim = lottie.loadAnimation({ container: host, renderer: 'svg', loop: false, autoplay: false,
+          animationData: data });
         await new Promise(r => anim.addEventListener('DOMLoaded', r));
-        const src = host.querySelector('canvas');
+        const svg = host.querySelector('svg');
+        svg.setAttribute('width', 512); svg.setAttribute('height', 512);
         const out = document.createElement('canvas'); out.width = 512; out.height = 512;
         const ctx = out.getContext('2d'); const res = [];
         for (let f = 0; f < data.op; f += step) {
           anim.goToAndStop(f, true);
-          ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 512); ctx.drawImage(src, 0, 0, 512, 512);
+          const xml = new XMLSerializer().serializeToString(svg);
+          const img = new Image();
+          await new Promise(r => { img.onload = r; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml); });
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 512); ctx.drawImage(img, 0, 0, 512, 512);
           res.push(out.toDataURL('image/png').split(',')[1]);
         }
         anim.destroy(); return res;
