@@ -6,8 +6,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lottie import dump  # noqa: E402
 from stickers import STICKERS  # noqa: E402
 from bolt import bolt  # noqa: E402
+from wave import wave  # noqa: E402
 
-STICKERS = {"bolt": ("⚡", bolt), **STICKERS}
+STICKERS = {"bolt": ("⚡", bolt), "wave": ("👋", wave), **STICKERS}
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "out")
 os.makedirs(OUT, exist_ok=True)
